@@ -1065,6 +1065,105 @@ RPUNTOCIEGOEOF
 
 echo -e "  ${GREEN}✓${NC} /r-punto-ciego instalado"
 
+# ─── MÓDULO DE ACCOUNTABILITY ───────────────────────────────
+echo ""
+echo -e "${BOLD}[4.5/5] Configurar recordatorio diario...${NC}"
+echo ""
+echo -e "  ${CYAN}¿Quieres recibir una notificación cada noche para hacer el /r-cierre?${NC}"
+echo -e "  (Aparecerá como notificación en tu Mac a la hora que elijas)"
+echo ""
+read -p "  ¿Activar recordatorio diario? (s/n): " SETUP_REMINDER
+
+if [[ "$SETUP_REMINDER" =~ ^[Ss]$ ]]; then
+    echo ""
+    echo -e "  ${CYAN}¿A qué hora terminas normalmente el servicio?${NC}"
+    echo -e "  Dejar vacío para usar las ${YELLOW}22:30${NC}"
+    read -p "  Hora (formato HH:MM): " REMIND_TIME
+    if [ -z "$REMIND_TIME" ]; then
+        REMIND_TIME="22:30"
+    fi
+
+    CRON_HOUR="${REMIND_TIME%%:*}"
+    CRON_MIN="${REMIND_TIME##*:}"
+    CRON_MSG="¿Has hecho tu /r-cierre hoy? Son 5 minutos."
+    CRON_TITLE="Restaurant Brain 🧠 — ${RESTAURANT_NAME}"
+    CRON_CMD="osascript -e 'display notification \"${CRON_MSG}\" with title \"${CRON_TITLE}\" sound name \"Glass\"' 2>/dev/null"
+    CRON_ENTRY="${CRON_MIN} ${CRON_HOUR} * * * ${CRON_CMD}"
+
+    # Añadir al crontab sin duplicar
+    EXISTING_CRONTAB=$(crontab -l 2>/dev/null | grep -v "Restaurant Brain" || true)
+    echo "$EXISTING_CRONTAB" | { cat; echo "${CRON_ENTRY}"; } | crontab - 2>/dev/null
+
+    echo -e "  ${GREEN}✓${NC} Recordatorio activado: cada noche a las ${REMIND_TIME}"
+    echo -e "  ${GREEN}✓${NC} Aparecerá como notificación Mac en tu pantalla"
+    echo ""
+    echo -e "  ${YELLOW}Para desactivarlo en el futuro:${NC} crontab -e → borrar la línea de Restaurant Brain"
+    REMINDER_ACTIVE=true
+    REMINDER_TIME="$REMIND_TIME"
+else
+    echo -e "  ${YELLOW}Recordatorio omitido.${NC} Puedes activarlo después editando el crontab."
+    REMINDER_ACTIVE=false
+    REMINDER_TIME="—"
+fi
+
+# ─── CHECK-IN DÍA 7 ─────────────────────────────────────────
+echo ""
+echo -e "  ${BOLD}Accountability de 7 días:${NC}"
+echo -e "  En 7 días, comparte en la comunidad de RestaurantMind OS:"
+echo -e "  ${CYAN}un screenshot de tu primera semana de daily notes${NC}"
+echo -e "  → Prueba que el sistema está activo. El grupo refuerza el hábito."
+echo ""
+
+# Crear archivo de accountability en el vault
+cat > "$VAULT_PATH/00_CEREBRO/ACCOUNTABILITY.md" << ACCEOF
+# Accountability — ${RESTAURANT_NAME}
+
+> El hábito del /r-cierre es lo que hace que este sistema funcione.
+> Este archivo registra tu racha y tus check-ins.
+
+---
+
+## Racha Actual
+**Inicio:** ${TODAY}
+**Días consecutivos:** 0 (empieza esta noche)
+
+---
+
+## Check-in Día 7 (${TODAY} + 7 días)
+- [ ] Completar 7 daily notes consecutivas
+- [ ] Compartir screenshot en comunidad RestaurantMind OS
+- [ ] Ejecutar primer /r-emerge
+
+## Check-in Día 30
+- [ ] 20+ daily notes escritas
+- [ ] Ejecutar /r-equipo y compartir 1 insight en comunidad
+- [ ] Ejecutar /r-numeros con datos reales del mes
+
+## Check-in Día 90
+- [ ] Sistema integrado en la rutina diaria
+- [ ] Compartir caso de uso real en la comunidad
+- [ ] Evaluar si ampliar el vault con proveedores y perfiles de equipo
+
+---
+
+## Mis Notas de Racha
+*(anota aquí cada vez que completes una semana)*
+
+| Semana | Días completados | Insight más importante |
+|--------|-----------------|----------------------|
+| Semana 1 | | |
+| Semana 2 | | |
+| Semana 3 | | |
+| Semana 4 | | |
+
+---
+
+*Recordatorio automático: $(if [ "$REMINDER_ACTIVE" = true ]; then echo "ACTIVO — ${REMIND_TIME} cada noche"; else echo "No configurado"; fi)*
+*Instalado: ${TODAY}*
+ACCEOF
+
+echo -e "  ${GREEN}✓${NC} Sistema de accountability configurado"
+
 # ─── RESUMEN FINAL ──────────────────────────────────────────
 echo ""
 echo -e "${BOLD}[5/5] Finalizando instalación...${NC}"
@@ -1090,6 +1189,7 @@ echo -e "  ${BOLD}Restaurante:${NC} ${CYAN}${RESTAURANT_NAME}${NC}"
 echo -e "  ${BOLD}Vault:${NC}       ${CYAN}${VAULT_PATH}${NC}"
 echo -e "  ${BOLD}Archivos:${NC}    ${CYAN}${TOTAL_FILES} archivos creados${NC}"
 echo -e "  ${BOLD}Comandos:${NC}    ${CYAN}${TOTAL_COMMANDS} comandos instalados${NC}"
+echo -e "  ${BOLD}Recordatorio:${NC}${CYAN} $(if [ "$REMINDER_ACTIVE" = true ]; then echo "ACTIVO — cada noche a las ${REMINDER_TIME}"; else echo "No configurado"; fi)${NC}"
 echo ""
 echo "  ─────────────────────────────────────────────────────"
 echo ""
